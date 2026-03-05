@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>JURITIX — Advanced Legal Suite</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400;1,600&family=Montserrat:wght@100;200;300;400&display=swap" rel="stylesheet"/>
+<style>
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+:root {
+  --red: #c0392b;
+  --red-b: #e74c3c;
+  --white: #ffffff;
+  --black: #000000;
+  --off: #f0ece6;
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--black);
+  color: var(--white);
+  font-family: 'Montserrat', sans-serif;
+  overflow-x: hidden;
+  cursor: none;
+}
+
+/* ── CUSTOM CURSOR ── */
+#cursor {
+  position: fixed; pointer-events: none; z-index: 99999;
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--red-b);
+  transform: translate(-50%,-50%);
+  transition: transform .1s, width .3s, height .3s, opacity .3s;
+  mix-blend-mode: difference;
+}
+#cursor-ring {
+  position: fixed; pointer-events: none; z-index: 99998;
+  width: 32px; height: 32px; border-radius: 50%;
+  border: 1px solid rgba(231,76,60,.4);
+  transform: translate(-50%,-50%);
+  transition: transform .12s ease-out, width .4s, height .4s, opacity .3s;
+}
+
+/* ── NOISE OVERLAY ── */
+body::before {
+  content:''; position:fixed; inset:0;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events:none; z-index:9000; opacity:.35;
+}
+
+/* ── PROGRESS LINE ── */
+#progress-bar {
+  position: fixed; top: 0; left: 0; height: 2px; z-index: 8000;
+  background: linear-gradient(90deg, var(--red), rgba(231,76,60,.3));
+  width: 0%; transition: width .1s linear;
+}
+
+/* ── NAV ── */
+nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 7000;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 1.8rem 2.8rem;
+  mix-blend-mode: difference;
+}
+.nav-logo {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.4rem; letter-spacing: .1em; color: var(--white);
+  text-decoration: none;
+}
+.nav-logo span { color: var(--red-b); }
+.nav-links { display: flex; gap: 2.4rem; }
+.nav-links a {
+  font-size: .55rem; letter-spacing: .25em; text-transform: uppercase;
+  color: rgba(255,255,255,.4); text-decoration: none; font-weight: 300;
+  transition: color .3s;
+}
+.nav-links a:hover { color: var(--white); }
+
+/* ══════════════════════════
+   CHAPTER SYSTEM
+══════════════════════════ */
+.chapter {
+  position: relative; width: 100vw; min-height: 100vh;
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden;
+}
+
+/* ── CH 0: COLD OPEN ── */
+#ch0 {
+  background: var(--black);
+  flex-direction: column;
+}
+.ch0-bg {
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse 55% 45% at 50% 52%, rgba(150,20,10,.18) 0%, transparent 70%);
+}
+.ch0-scanlines {
+  position: absolute; inset: 0;
+  background: repeating-linear-gradient(to bottom, transparent 0, transparent 3px, rgba(0,0,0,.07) 3px, rgba(0,0,0,.07) 4px);
+  pointer-events: none;
+}
+.ch0-inner {
+  position: relative; z-index: 2;
+  display: flex; flex-direction: column; align-items: center; gap: .7rem;
+  opacity: 0; animation: riseIn 1.4s cubic-bezier(.16,1,.3,1) .4s forwards;
+}
+.ch0-eyebrow {
+  font-size: clamp(.5rem,.9vw,.65rem); letter-spacing: .55em;
+  text-transform: uppercase; color: rgba(255,255,255,.4); font-weight: 200;
+}
+.ch0-wordmark {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(5rem,15vw,14rem); letter-spacing: .04em;
+  color: var(--white); line-height: 1;
+  text-shadow: 0 2px 4px rgba(0,0,0,.9);
+  display: flex; align-items: center;
+}
+.ch0-x {
+  color: var(--red-b); position: relative;
+  text-shadow: 0 0 20px rgba(231,76,60,.9), 0 0 60px rgba(231,76,60,.5), 0 0 120px rgba(192,57,43,.25);
+}
+.shimmer-wrap {
+  position: absolute; top: 50%; transform: translateY(-50%);
+  left: -100px; width: calc(100% + 200px); height: 100%;
+  pointer-events: none; z-index: -1;
+}
+.sh-core {
+  position: absolute; top: 0; height: 100%; width: 70px;
+  background: linear-gradient(90deg, transparent, rgba(192,57,43,.2) 20%, rgba(255,190,160,.9) 50%, rgba(192,57,43,.2) 80%, transparent);
+  filter: blur(5px);
+  animation: shPass 2.6s cubic-bezier(.4,0,.2,1) infinite 1.2s;
+}
+.sh-halo {
+  position: absolute; top: -40%; height: 180%; width: 130px;
+  background: linear-gradient(90deg, transparent, rgba(192,57,43,.08) 25%, rgba(231,76,60,.25) 50%, rgba(192,57,43,.08) 75%, transparent);
+  filter: blur(18px);
+  animation: shPass 2.6s cubic-bezier(.4,0,.2,1) infinite 1.2s;
+}
+@keyframes shPass {
+  0%   { left: 105%; opacity: 0; }
+  4%   { opacity: 1; }
+  96%  { opacity: 1; }
+  100% { left: -140px; opacity: 0; }
+}
+
+.ch0-divider {
+  width: clamp(100px,18vw,240px); height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.22), transparent);
+  margin-top: .4rem;
+}
+.ch0-sub {
+  font-family: 'Cormorant Garamond', serif; font-style: italic; font-weight: 300;
+  font-size: clamp(.75rem,1.6vw,1rem); color: rgba(255,255,255,.28); letter-spacing: .1em;
+}
+.ch0-scroll {
+  position: absolute; bottom: 2.8rem; left: 50%; transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: center; gap: .5rem;
+  opacity: 0; animation: fadeIn .8s ease 2.2s forwards;
+}
+.ch0-scroll span {
+  font-size: .5rem; letter-spacing: .3em; text-transform: uppercase;
+  color: rgba(255,255,255,.2); font-weight: 300;
+}
+.scroll-line {
+  width: 1px; height: 40px;
+  background: linear-gradient(to bottom, rgba(255,255,255,.3), transparent);
+  animation: scrollPulse 2s ease-in-out infinite;
+}
+@keyframes scrollPulse {
+  0%,100% { opacity: .3; transform: scaleY(1); }
+  50%     { opacity: .8; transform: scaleY(1.1); }
+}
+
+/* corner marks */
+.corner { position: absolute; width: 24px; height: 24px; }
+.corner::before, .corner::after { content:''; position:absolute; background:rgba(255,255,255,.12); }
+.corner::before { width: 100%; height: 1px; }
+.corner::after  { width: 1px; height: 100%; }
+.c-tl { top: 2rem; left: 2rem; }
+.c-tl::before { top:0;left:0; } .c-tl::after { top:0;left:0; }
+.c-tr { top: 2rem; right: 2rem; }
+.c-tr::before { top:0;right:0; } .c-tr::after { top:0;right:0; }
+.c-bl { bottom: 2rem; left: 2rem; }
+.c-bl::before { bottom:0;left:0; } .c-bl::after { bottom:0;left:0; }
+.c-br { bottom: 2rem; right: 2rem; }
+.c-br::before { bottom:0;right:0; } .c-br::after { bottom:0;right:0; }
+
+/* ── CH 1: THE PROBLEM ── */
+#ch1 {
+  background: #040404;
+  flex-direction: column;
+  padding: 8rem 6vw;
+  min-height: 120vh;
+}
+.ch1-grid {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 5vw; max-width: 1200px; width: 100%;
+  align-items: center;
+}
+.ch-number {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(5rem, 14vw, 11rem); line-height: 1;
+  color: rgba(255,255,255,.04); position: absolute;
+  top: 3rem; right: 3rem; letter-spacing: .02em;
+  pointer-events: none; user-select: none;
+}
+.ch-label {
+  font-size: .5rem; letter-spacing: .35em; text-transform: uppercase;
+  color: var(--red); font-weight: 300; margin-bottom: 1.2rem;
+  display: flex; align-items: center; gap: .7rem;
+}
+.ch-label::before {
+  content: ''; width: 28px; height: 1px; background: var(--red); opacity: .6;
+}
+.ch1-headline {
+  font-family: 'Cormorant Garamond', serif; font-weight: 300;
+  font-size: clamp(2rem, 4.5vw, 3.5rem); line-height: 1.2; color: var(--white);
+  margin-bottom: 1.8rem;
+}
+.ch1-headline em { font-style: italic; color: rgba(255,255,255,.5); }
+.ch1-body {
+  font-size: clamp(.7rem, 1.1vw, .82rem); font-weight: 300;
+  line-height: 1.9; color: rgba(255,255,255,.4); letter-spacing: .03em;
+}
+.ch1-body p + p { margin-top: 1rem; }
+
+.stat-block {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 1px;
+  background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.05);
+}
+.stat-item { background: #060606; padding: 2rem 1.8rem; }
+.stat-big {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(2.5rem, 5vw, 4rem); letter-spacing: .02em; color: var(--white);
+  line-height: 1;
+}
+.stat-big span { color: var(--red-b); }
+.stat-desc {
+  font-size: .58rem; letter-spacing: .12em; text-transform: uppercase;
+  color: rgba(255,255,255,.25); margin-top: .5rem; font-weight: 300;
+}
+
+/* ── CH 2: THE ORIGIN ── */
+#ch2 {
+  background: var(--black);
+  min-height: 100vh; padding: 8rem 6vw;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+}
+.ch2-inner { max-width: 760px; width: 100%; position: relative; z-index: 2; }
+.ch2-quote {
+  font-family: 'Cormorant Garamond', serif; font-style: italic; font-weight: 300;
+  font-size: clamp(1.6rem, 3.5vw, 2.6rem); line-height: 1.45; color: var(--white);
+  margin-bottom: 2.4rem; position: relative;
+}
+.ch2-quote::before {
+  content: '"';
+  font-size: 8rem; line-height: 0; color: rgba(192,57,43,.2);
+  position: absolute; top: 3rem; left: -2.5rem;
+  font-family: 'Cormorant Garamond', serif;
+}
+.ch2-attr {
+  font-size: .55rem; letter-spacing: .3em; text-transform: uppercase;
+  color: rgba(255,255,255,.25); font-weight: 300;
+  display: flex; align-items: center; gap: 1rem; margin-bottom: 3rem;
+}
+.ch2-attr::before { content:''; width: 36px; height: 1px; background: rgba(255,255,255,.15); }
+.ch2-body {
+  font-size: clamp(.72rem, 1.1vw, .84rem); font-weight: 300;
+  line-height: 1.95; color: rgba(255,255,255,.38); letter-spacing: .03em;
+  column-count: 2; column-gap: 3rem;
+}
+.ch2-body p + p { margin-top: 1rem; }
+
+.ch2-features {
+  display: flex; flex-direction: column; gap: 1.6rem;
+  margin-bottom: 2.4rem;
+}
+.ch2-feature {
+  display: flex; align-items: flex-start; gap: 1.1rem;
+  padding-bottom: 1.6rem;
+  border-bottom: 1px solid rgba(255,255,255,.05);
+}
+.ch2-feature:last-child { border-bottom: none; padding-bottom: 0; }
+.ch2-feat-icon {
+  color: var(--red); font-size: .75rem; margin-top: .15rem;
+  flex-shrink: 0; line-height: 1.6;
+}
+.ch2-feat-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.15rem; letter-spacing: .08em; color: var(--white);
+  margin-bottom: .35rem;
+}
+.ch2-feat-body {
+  font-size: clamp(.67rem, 1vw, .78rem); font-weight: 300;
+  line-height: 1.85; color: rgba(255,255,255,.35); letter-spacing: .03em;
+}
+
+.ch2-pillars-row {
+  display: flex; flex-wrap: wrap; gap: 1rem;
+  margin-bottom: 2rem;
+}
+.ch2-pill {
+  display: flex; align-items: center; gap: .65rem;
+  background: rgba(192,57,43,.07);
+  border: 1px solid rgba(192,57,43,.2);
+  padding: .55rem 1rem;
+  flex: 1; min-width: 200px;
+}
+.ch2-pill-check {
+  color: var(--red-b); font-size: .7rem; flex-shrink: 0;
+}
+.ch2-pill-text {
+  font-size: .6rem; letter-spacing: .12em; text-transform: uppercase;
+  color: rgba(255,255,255,.5); font-weight: 300;
+}
+
+.ch2-closing {
+  font-family: 'Cormorant Garamond', serif; font-style: italic; font-weight: 300;
+  font-size: clamp(.88rem, 1.6vw, 1.1rem); color: rgba(255,255,255,.35);
+  letter-spacing: .07em; line-height: 1.7;
+  border-left: 2px solid rgba(192,57,43,.4);
+  padding-left: 1.4rem;
+}
+
+.ch2-bg-word {
+  position: absolute; left: 50%; transform: translateX(-50%);
+  top: 50%; margin-top: -3rem;
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(10rem, 28vw, 22rem); letter-spacing: .02em;
+  color: rgba(255,255,255,.025); pointer-events: none; white-space: nowrap;
+  z-index: 1;
+}
+
+/* ── CH 3: THE NAME ── */
+#ch3 {
+  min-height: 100vh; padding: 8rem 6vw;
+  background: #030303;
+  display: flex; align-items: center; justify-content: center;
+}
+.ch3-inner { max-width: 1100px; width: 100%; }
+.ch3-top { display: flex; align-items: flex-start; gap: 4vw; margin-bottom: 5rem; }
+.ch3-title-block { flex: 1; }
+.ch3-main-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(3rem, 7vw, 6rem); letter-spacing: .05em; color: var(--white);
+  line-height: 1; margin-bottom: 1rem;
+}
+.ch3-main-title .x { color: var(--red-b); text-shadow: 0 0 15px rgba(231,76,60,.7); }
+.ch3-side-text {
+  font-size: clamp(.68rem, 1vw, .78rem); font-weight: 300;
+  line-height: 1.9; color: rgba(255,255,255,.35); max-width: 380px;
+  margin-top: .5rem;
+}
+
+.letters-row {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 1px; background: rgba(255,255,255,.05);
+  border: 1px solid rgba(255,255,255,.05);
+}
+.letter-card {
+  background: #060606; padding: 1.8rem 1.2rem;
+  position: relative; overflow: hidden;
+  transition: background .3s;
+}
+.letter-card:hover { background: #0d0d0d; }
+.letter-card::after {
+  content:''; position:absolute; bottom:0;left:0;right:0;height:2px;
+  background: var(--red); transform: scaleX(0); transform-origin: left;
+  transition: transform .4s ease;
+}
+.letter-card:hover::after { transform: scaleX(1); }
+.lc-char {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 2.8rem; letter-spacing: .02em; color: var(--white);
+  margin-bottom: .5rem; line-height: 1;
+}
+.lc-char.red { color: var(--red-b); text-shadow: 0 0 10px rgba(231,76,60,.6); }
+.lc-word {
+  font-size: .52rem; letter-spacing: .18em; text-transform: uppercase;
+  color: rgba(255,255,255,.3); font-weight: 300; line-height: 1.4;
+}
+.lc-def {
+  font-size: .6rem; color: rgba(255,255,255,.18); margin-top: .4rem;
+  font-family: 'Cormorant Garamond', serif; font-style: italic; font-weight: 300;
+}
+
+/* ── CH 4: THE VISION ── */
+#ch4 {
+  min-height: 130vh; background: var(--black);
+  padding: 10rem 6vw;
+  display: flex; align-items: center; justify-content: center;
+  flex-direction: column;
+  position: relative; overflow: hidden;
+}
+.ch4-glow {
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse 70% 50% at 50% 50%, rgba(192,57,43,.1) 0%, transparent 65%);
+  pointer-events: none;
+}
+.ch4-inner { max-width: 900px; width: 100%; position: relative; z-index: 2; }
+.ch4-headline {
+  font-family: 'Cormorant Garamond', serif; font-weight: 600;
+  font-size: clamp(2.2rem, 5vw, 4rem); line-height: 1.15;
+  color: var(--white); text-align: center; margin-bottom: 3rem;
+}
+.ch4-headline .accent { color: var(--red-b); font-style: italic; }
+
+.pillars {
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  gap: 1px; background: rgba(255,255,255,.05);
+  border: 1px solid rgba(255,255,255,.05);
+  margin-bottom: 4rem;
+}
+.pillar { background: var(--black); padding: 2.4rem 2rem; position: relative; overflow: hidden; }
+.pillar::before {
+  content: attr(data-num);
+  position: absolute; top: -1rem; right: 1rem;
+  font-family: 'Bebas Neue', sans-serif; font-size: 5rem;
+  color: rgba(255,255,255,.03); pointer-events: none;
+}
+.pillar-icon {
+  width: 32px; height: 32px; margin-bottom: 1.2rem;
+  border: 1px solid rgba(192,57,43,.3); display: flex;
+  align-items: center; justify-content: center;
+}
+.pillar-icon svg { width: 14px; height: 14px; stroke: var(--red); fill: none; stroke-width: 1.5; }
+.pillar-title {
+  font-family: 'Bebas Neue', sans-serif; font-size: 1.3rem;
+  letter-spacing: .06em; color: var(--white); margin-bottom: .7rem;
+}
+.pillar-body {
+  font-size: .65rem; font-weight: 300; line-height: 1.85;
+  color: rgba(255,255,255,.3); letter-spacing: .03em;
+}
+
+.ch4-manifesto {
+  text-align: center;
+  font-family: 'Cormorant Garamond', serif; font-style: italic; font-weight: 300;
+  font-size: clamp(.9rem, 1.8vw, 1.2rem); color: rgba(255,255,255,.25);
+  line-height: 1.8; letter-spacing: .05em;
+}
+.ch4-manifesto strong { color: rgba(255,255,255,.55); font-weight: 400; font-style: normal; }
+
+/* ── CH 5: FINALE ── */
+#ch5 {
+  min-height: 100vh; background: var(--black);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  position: relative; overflow: hidden;
+  padding: 6rem 2rem;
+}
+.ch5-scanlines {
+  position: absolute; inset: 0;
+  background: repeating-linear-gradient(to bottom, transparent 0, transparent 3px, rgba(0,0,0,.07) 3px, rgba(0,0,0,.07) 4px);
+  pointer-events: none;
+}
+.ch5-ambience {
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse 60% 45% at 50% 52%, rgba(150,20,10,.15) 0%, transparent 68%);
+}
+.ch5-inner {
+  position: relative; z-index: 2;
+  display: flex; flex-direction: column; align-items: center; gap: 1.2rem;
+  text-align: center;
+}
+.ch5-pre {
+  font-size: .55rem; letter-spacing: .4em; text-transform: uppercase;
+  color: rgba(255,255,255,.25); font-weight: 200;
+}
+.ch5-wordmark {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(4rem, 13vw, 12rem); letter-spacing: .04em;
+  color: var(--white); line-height: 1;
+  text-shadow: 0 2px 4px rgba(0,0,0,.9);
+  display: flex; align-items: center;
+}
+.ch5-x {
+  color: var(--red-b); position: relative;
+  text-shadow: 0 0 22px rgba(231,76,60,1), 0 0 55px rgba(231,76,60,.6), 0 0 120px rgba(192,57,43,.3);
+}
+.ch5-shimwrap {
+  position: absolute; top: 50%; transform: translateY(-50%);
+  left: -100px; width: calc(100% + 200px); height: 100%;
+  pointer-events: none; z-index: -1;
+}
+.ch5-sh1 {
+  position: absolute; top: 0; height: 100%; width: 70px;
+  background: linear-gradient(90deg, transparent, rgba(192,57,43,.2) 20%, rgba(255,190,160,.9) 50%, rgba(192,57,43,.2) 80%, transparent);
+  filter: blur(5px);
+  animation: shPass 2.6s cubic-bezier(.4,0,.2,1) infinite .3s;
+}
+.ch5-sh2 {
+  position: absolute; top: -40%; height: 180%; width: 130px;
+  background: linear-gradient(90deg, transparent, rgba(192,57,43,.08) 25%, rgba(231,76,60,.25) 50%, rgba(192,57,43,.08) 75%, transparent);
+  filter: blur(18px);
+  animation: shPass 2.6s cubic-bezier(.4,0,.2,1) infinite .3s;
+}
+.ch5-line {
+  width: clamp(80px, 15vw, 200px); height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.2), transparent);
+}
+.ch5-tagline {
+  font-family: 'Cormorant Garamond', serif; font-style: italic; font-weight: 300;
+  font-size: clamp(.8rem, 1.8vw, 1.1rem); color: rgba(255,255,255,.3); letter-spacing: .15em;
+}
+.ch5-cta {
+  margin-top: 1.8rem; padding: .85rem 3rem;
+  border: 1px solid rgba(255,255,255,.15); background: none; cursor: pointer;
+  font-family: 'Montserrat', sans-serif; font-size: .6rem;
+  letter-spacing: .3em; text-transform: uppercase; color: rgba(255,255,255,.65);
+  position: relative; overflow: hidden; transition: color .4s, border-color .4s;
+  text-decoration: none; display: inline-block;
+}
+.ch5-cta::before {
+  content:''; position:absolute; inset:0;
+  background: linear-gradient(90deg, transparent, rgba(192,57,43,.15), transparent);
+  transform: translateX(-100%); transition: transform .6s;
+}
+.ch5-cta:hover { color: var(--white); border-color: rgba(192,57,43,.6); }
+.ch5-cta:hover::before { transform: translateX(100%); }
+
+.ch5-footer {
+  position: absolute; bottom: 2rem; left: 50%; transform: translateX(-50%);
+  font-size: .48rem; letter-spacing: .25em; text-transform: uppercase;
+  color: rgba(255,255,255,.12); white-space: nowrap;
+}
+.ch5-footer em { font-style: normal; color: rgba(192,57,43,.35); }
+
+/* ══ REVEAL ANIMATIONS ══ */
+.reveal {
+  opacity: 0; transform: translateY(32px);
+  transition: opacity .9s cubic-bezier(.16,1,.3,1), transform .9s cubic-bezier(.16,1,.3,1);
+}
+.reveal.visible { opacity: 1; transform: translateY(0); }
+.reveal-left {
+  opacity: 0; transform: translateX(-32px);
+  transition: opacity .9s cubic-bezier(.16,1,.3,1), transform .9s cubic-bezier(.16,1,.3,1);
+}
+.reveal-left.visible { opacity: 1; transform: translateX(0); }
+.reveal-right {
+  opacity: 0; transform: translateX(32px);
+  transition: opacity .9s cubic-bezier(.16,1,.3,1), transform .9s cubic-bezier(.16,1,.3,1);
+}
+.reveal-right.visible { opacity: 1; transform: translateX(0); }
+
+/* stagger delays */
+.d1 { transition-delay: .1s; }
+.d2 { transition-delay: .2s; }
+.d3 { transition-delay: .3s; }
+.d4 { transition-delay: .4s; }
+.d5 { transition-delay: .5s; }
+.d6 { transition-delay: .6s; }
+.d7 { transition-delay: .7s; }
+
+/* ══ KEYFRAMES ══ */
+@keyframes riseIn {
+  from { opacity: 0; transform: translateY(30px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes fadeIn {
+  from { opacity: 0; } to { opacity: 1; }
+}
+
+/* chapter separator */
+.sep {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.07), transparent);
+}
+
+/* RESPONSIVE */
+@media (max-width: 768px) {
+  .ch1-grid { grid-template-columns: 1fr; }
+  .stat-block { grid-template-columns: 1fr 1fr; }
+  .ch2-body { column-count: 1; }
+  .letters-row { grid-template-columns: repeat(4, 1fr); }
+  .pillars { grid-template-columns: 1fr; }
+  .ch3-top { flex-direction: column; }
+  nav { padding: 1.2rem 1.6rem; }
+  .nav-links { gap: 1.4rem; }
+}
+</style>
+</head>
+<body>
+
+<!-- CURSOR -->
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+
+<!-- PROGRESS -->
+<div id="progress-bar"></div>
+
+<!-- NAV -->
+<nav>
+  <a class="nav-logo" href="#ch0">JURITI<span>X</span></a>
+  <div class="nav-links">
+    <a href="#ch1">The Problem</a>
+    <a href="#ch2">Introducing</a>
+    <a href="#ch3">The Name</a>
+    <a href="#ch4">The Vision</a>
+  </div>
+</nav>
+
+<!-- ══ CHAPTER 0: COLD OPEN ══ -->
+<section class="chapter" id="ch0">
+  <div class="ch0-bg"></div>
+  <div class="ch0-scanlines"></div>
+  <div class="corner c-tl"></div>
+  <div class="corner c-tr"></div>
+  <div class="corner c-bl"></div>
+  <div class="corner c-br"></div>
+
+  <div class="ch0-inner">
+    <p class="ch0-eyebrow">Advanced Legal Suite</p>
+    <div class="ch0-wordmark">
+      JURITI
+      <span class="ch0-x">
+        <span class="shimmer-wrap" aria-hidden="true">
+          <span class="sh-halo"></span>
+          <span class="sh-core"></span>
+        </span>
+        X
+      </span>
+    </div>
+    <div class="ch0-divider"></div>
+    <p class="ch0-sub">The law has never moved this fast.</p>
+  </div>
+
+  <div class="ch0-scroll">
+    <span>Scroll to begin</span>
+    <div class="scroll-line"></div>
+  </div>
+</section>
+
+<div class="sep"></div>
+
+<!-- ══ CHAPTER 1: THE PROBLEM ══ -->
+<section class="chapter" id="ch1">
+  <span class="ch-number">01</span>
+  <div class="ch1-grid">
+    <div class="reveal-left">
+      <div class="ch-label">The Problem</div>
+      <h2 class="ch1-headline">
+        Justice delayed is justice <em>denied.</em><br>
+        Technology changed everything.<br>
+        The law did not.
+      </h2>
+      <div class="ch1-body">
+        <p>For centuries, legal practice operated on the same architecture — paper, precedent, and a punishing pace that ground individuals and institutions alike into dust. Cases that deserved resolution in weeks stretched into years. Documents misfiled. Arguments missed. Clients abandoned to a system too slow to care.</p>
+        <p>Law firms drowned in data while starving for insight. Junior associates billed hours for work that should take seconds. Partners burned out chasing context across a thousand disconnected systems. The courthouse was supposed to be the last line of civilised order. It had become the bottleneck of it.</p>
+      </div>
+    </div>
+    <div class="stat-block reveal-right">
+      <div class="stat-item">
+        <div class="stat-big">73<span>%</span></div>
+        <div class="stat-desc">of legal time spent on manual document review</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-big">4.8<span>×</span></div>
+        <div class="stat-desc">average case backlog growth since 2018</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-big">$2<span>B</span></div>
+        <div class="stat-desc">lost annually to missed filing deadlines globally</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-big">1<span>in</span>3</div>
+        <div class="stat-desc">citizens cannot access basic legal representation</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="sep"></div>
+
+<!-- ══ CHAPTER 2: THE ORIGIN ══ -->
+<section class="chapter" id="ch2">
+  <div class="ch2-bg-word" aria-hidden="true">JURITIX</div>
+  <div class="ch2-inner reveal">
+    <div class="ch-label">Introducing JURITIX</div>
+    <blockquote class="ch2-quote">
+      "The Advanced Legal Suite — built to empower modern legal practitioners with intelligence that keeps pace with justice."
+    </blockquote>
+    <div class="ch2-attr">Advanced Legal Suite</div>
+
+    <div class="ch2-features">
+      <div class="ch2-feature reveal d1">
+        <span class="ch2-feat-icon">✦</span>
+        <div>
+          <div class="ch2-feat-title">AI-Driven Drafting</div>
+          <div class="ch2-feat-body">Generate precise, precedent-backed legal documents in minutes. JURITIX drafts with the rigour of a senior advocate and the speed of a machine.</div>
+        </div>
+      </div>
+      <div class="ch2-feature reveal d2">
+        <span class="ch2-feat-icon">✦</span>
+        <div>
+          <div class="ch2-feat-title">Intelligent Summarisation</div>
+          <div class="ch2-feat-body">Hundreds of pages distilled to their essential arguments. Every case brief, every judgment, every statute — understood at a glance.</div>
+        </div>
+      </div>
+      <div class="ch2-feature reveal d3">
+        <span class="ch2-feat-icon">✦</span>
+        <div>
+          <div class="ch2-feat-title">Seamless IPC ↔ BNS Mapping</div>
+          <div class="ch2-feat-body">Navigate the transition from the Indian Penal Code to Bharatiya Nyaya Sanhita with zero friction. JURITIX maps every provision, cross-references every section, and keeps your practice ahead of the shift.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="ch2-pillars-row">
+      <div class="ch2-pill reveal d4">
+        <div class="ch2-pill-check">✔</div>
+        <div class="ch2-pill-text">Precedent-backed accuracy</div>
+      </div>
+      <div class="ch2-pill reveal d5">
+        <div class="ch2-pill-check">✔</div>
+        <div class="ch2-pill-text">Secure, sovereign &amp; reliable</div>
+      </div>
+      <div class="ch2-pill reveal d6">
+        <div class="ch2-pill-check">✔</div>
+        <div class="ch2-pill-text">Designed to save litigation time, not add complexity</div>
+      </div>
+    </div>
+
+    <p class="ch2-closing reveal d7">
+      We are building the future of legal intelligence — grounded in authentic data, built on trust.
+    </p>
+  </div>
+</section>
+
+<div class="sep"></div>
+
+<!-- ══ CHAPTER 3: THE NAME ══ -->
+<section class="chapter" id="ch3">
+  <div class="ch3-inner">
+    <div class="ch3-top">
+      <div class="ch3-title-block reveal-left">
+        <div class="ch-label">The Name</div>
+        <h2 class="ch3-main-title">JURITI<span class="x">X</span></h2>
+        <p class="ch3-side-text">Every letter carries weight. Every character is deliberate. The name is not a brand exercise — it is a declaration of intent, pressed into a single word that the legal world would come to know.</p>
+      </div>
+    </div>
+
+    <div class="letters-row">
+      <div class="letter-card reveal d1">
+        <div class="lc-char">J</div>
+        <div class="lc-word">Justice</div>
+        <div class="lc-def">The ultimate aim.</div>
+      </div>
+      <div class="letter-card reveal d2">
+        <div class="lc-char">U</div>
+        <div class="lc-word">Universal</div>
+        <div class="lc-def">Access for all, not the privileged few.</div>
+      </div>
+      <div class="letter-card reveal d3">
+        <div class="lc-char">R</div>
+        <div class="lc-word">Rigour</div>
+        <div class="lc-def">Precise, uncompromising analysis.</div>
+      </div>
+      <div class="letter-card reveal d4">
+        <div class="lc-char">I</div>
+        <div class="lc-word">Intelligence</div>
+        <div class="lc-def">Data-driven, context-aware reasoning.</div>
+      </div>
+      <div class="letter-card reveal d5">
+        <div class="lc-char">T</div>
+        <div class="lc-word">Technology</div>
+        <div class="lc-def">The engine behind every brief.</div>
+      </div>
+      <div class="letter-card reveal d6">
+        <div class="lc-char">I</div>
+        <div class="lc-word">Integrity</div>
+        <div class="lc-def">The principle that never bends.</div>
+      </div>
+      <div class="letter-card reveal d7">
+        <div class="lc-char red">X</div>
+        <div class="lc-word">The Unknown</div>
+        <div class="lc-def">Every case has an X — we resolve it.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="sep"></div>
+
+<!-- ══ CHAPTER 4: THE VISION ══ -->
+<section class="chapter" id="ch4">
+  <div class="ch4-glow"></div>
+  <span class="ch-number" style="top:2rem;right:2rem;">04</span>
+  <div class="ch4-inner">
+    <div class="ch-label" style="justify-content:center;" class="reveal">The Vision</div>
+    <h2 class="ch4-headline reveal">
+      A world where the law works<br>
+      as fast as <span class="accent">the truth demands.</span>
+    </h2>
+
+    <div class="pillars">
+      <div class="pillar reveal d1" data-num="I">
+        <div class="pillar-icon">
+          <svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+        </div>
+        <div class="pillar-title">Intelligence</div>
+        <div class="pillar-body">JURITIX reads thousands of precedents in seconds, surfaces the arguments that matter, and flags what human eyes miss. Not artificial intelligence — augmented legal intelligence.</div>
+      </div>
+      <div class="pillar reveal d2" data-num="II">
+        <div class="pillar-icon">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+        </div>
+        <div class="pillar-title">Speed</div>
+        <div class="pillar-body">Filing deadlines never missed. Court dates always tracked. Drafts generated in minutes, not hours. Time was always the enemy of justice. JURITIX makes it an ally.</div>
+      </div>
+      <div class="pillar reveal d3" data-num="III">
+        <div class="pillar-icon">
+          <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        </div>
+        <div class="pillar-title">Access</div>
+        <div class="pillar-body">Solo practitioners in Delhi. Corporate chambers in India. Public defenders in Mumbai. JURITIX scales to every context, closes every gap, and refuses to leave anyone outside its reach.</div>
+      </div>
+    </div>
+
+    <p class="ch4-manifesto reveal">
+      We are not replacing lawyers.<br>
+      We are <strong>removing the obstacles between them and their purpose.</strong><br>
+      We are not disrupting the law.<br>
+      We are <strong>finally letting it work.</strong>
+    </p>
+  </div>
+</section>
+
+<div class="sep"></div>
+
+<!-- ══ CHAPTER 5: FINALE ══ -->
+<section class="chapter" id="ch5">
+  <div class="ch5-scanlines"></div>
+  <div class="ch5-ambience"></div>
+  <div class="corner c-tl"></div>
+  <div class="corner c-tr"></div>
+  <div class="corner c-bl"></div>
+  <div class="corner c-br"></div>
+
+  <div class="ch5-inner">
+    <p class="ch5-pre">This is only the beginning</p>
+    <div class="ch5-wordmark">
+      JURITI
+      <span class="ch5-x">
+        <span class="ch5-shimwrap" aria-hidden="true">
+          <span class="ch5-sh2"></span>
+          <span class="ch5-sh1"></span>
+        </span>
+        X
+      </span>
+    </div>
+    <div class="ch5-line"></div>
+    <p class="ch5-tagline">Precision. Precedent. Power.</p>
+    <a href="https://www.linkedin.com/in/harshit-singh-97bb7439b/" target="_blank" rel="noopener noreferrer" class="ch5-cta">Request Early Access</a>
+  </div>
+
+  <div class="ch5-footer">
+    JURITIX Advanced Legal Suite &nbsp;·&nbsp; Est. <em>2025</em> &nbsp;·&nbsp; Global Jurisdiction
+  </div>
+</section>
+
+<!-- SCRIPT -->
+<script>
+  // ── CURSOR ──
+  const cur  = document.getElementById('cursor');
+  const ring = document.getElementById('cursor-ring');
+  let mx = 0, my = 0, rx = 0, ry = 0;
+
+  document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
+  function animCursor() {
+    rx += (mx - rx) * 0.12;
+    ry += (my - ry) * 0.12;
+    cur.style.left  = mx + 'px'; cur.style.top  = my + 'px';
+    ring.style.left = rx + 'px'; ring.style.top = ry + 'px';
+    requestAnimationFrame(animCursor);
+  }
+  animCursor();
+
+  document.querySelectorAll('a, button, .letter-card, .pillar, .stat-item').forEach(el => {
+    el.addEventListener('mouseenter', () => {
+      cur.style.width = '14px'; cur.style.height = '14px';
+      ring.style.width = '50px'; ring.style.height = '50px';
+    });
+    el.addEventListener('mouseleave', () => {
+      cur.style.width = '8px'; cur.style.height = '8px';
+      ring.style.width = '32px'; ring.style.height = '32px';
+    });
+  });
+
+  // ── SCROLL PROGRESS ──
+  const pbar = document.getElementById('progress-bar');
+  window.addEventListener('scroll', () => {
+    const scrolled = window.scrollY;
+    const total = document.body.scrollHeight - window.innerHeight;
+    pbar.style.width = ((scrolled / total) * 100) + '%';
+  });
+
+  // ── REVEAL ON SCROLL ──
+  const revEls = document.querySelectorAll('.reveal, .reveal-left, .reveal-right');
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+  }, { threshold: 0.12 });
+  revEls.forEach(el => observer.observe(el));
+</script>
+</body>
+</html>
+
